@@ -21,13 +21,31 @@ jobs:
         with:
           path: ~/.android/debug.keystore
           key: debug-keystore-v1
+      - name: Find project folder (zip ya subfolder ho tab bhi chalega)
+        id: proj
+        run: |
+          f=$(find . -name settings.gradle.kts -not -path './.git/*' | head -1)
+          if [ -z "$f" ]; then
+            for z in $(find . -maxdepth 2 -name '*.zip' -not -path './.git/*'); do
+              unzip -q -o "$z" -d extracted_project
+            done
+            f=$(find . -name settings.gradle.kts -not -path './.git/*' | head -1)
+          fi
+          if [ -z "$f" ]; then
+            echo "settings.gradle.kts nahi mili: repo me project files upload nahi hui"
+            exit 1
+          fi
+          d=$(dirname "$f")
+          echo "Project folder: $d"
+          echo "dir=$d" >> "$GITHUB_OUTPUT"
       - name: Build debug and release APKs
+        working-directory: ${{ steps.proj.outputs.dir }}
         run: gradle assembleDebug assembleRelease --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: iphone-launcher-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ steps.proj.outputs.dir }}/app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
           name: iphone-launcher-apk
-          path: app/build/outputs/apk/release/app-release.apk
+          path: ${{ steps.proj.outputs.dir }}/app/build/outputs/apk/release/app-release.apk
