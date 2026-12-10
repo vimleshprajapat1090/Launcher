@@ -26,9 +26,14 @@ jobs:
         run: |
           f=$(find . -name settings.gradle.kts -not -path './.git/*' | head -1)
           if [ -z "$f" ]; then
-            for z in $(find . -maxdepth 2 -name '*.zip' -not -path './.git/*'); do
-              unzip -q -o "$z" -d extracted_project
-            done
+            if [ -f Launcher_updated.zip ]; then
+              # sirf nayi zip use hoti hai (purani zip ki purani files mix nahi hongi)
+              unzip -q -o Launcher_updated.zip -d extracted_project
+            else
+              for z in $(find . -maxdepth 2 -name '*.zip' -not -path './.git/*'); do
+                unzip -q -o "$z" -d extracted_project
+              done
+            fi
             f=$(find . -name settings.gradle.kts -not -path './.git/*' | head -1)
           fi
           if [ -z "$f" ]; then
